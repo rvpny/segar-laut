@@ -106,6 +106,7 @@
     .field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 12px; }
     .field label { font-size: 12.5px; font-weight: 600; }
     .field input, .field select, .field textarea { padding: 9px 12px; border: 1px solid var(--border); border-radius: 6px; font-family: inherit; font-size: 13.5px; background: #F8FAFC; }
+    .field textarea { resize: none; }
 
     .footer { background: var(--navy); color: #fff; padding: 44px 0 24px; }
     .footer__grid { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 28px; padding-bottom: 24px; border-bottom: 1px solid rgba(255,255,255,.12); }
@@ -113,13 +114,6 @@
     .footer h4 { font-size: 13px; font-family: var(--font-mono); color: #7DD3FC; margin-bottom: 10px; }
     .footer__bot { padding-top: 18px; display: flex; justify-content: space-between; font-size: 12.5px; color: rgba(255,255,255,.55); flex-wrap: wrap; gap: 10px; }
 
-    .drawer-backdrop { position: fixed; inset: 0; background: rgba(10,37,64,.55); z-index: 90; display: none; justify-content: flex-end; }
-    .drawer-backdrop.is-open { display: flex; }
-    .drawer { width: 100%; max-width: 420px; background: #fff; height: 100%; padding: 22px; display: flex; flex-direction: column; overflow-y: auto; }
-    .drawer__head { display: flex; justify-content: space-between; align-items: center; padding-bottom: 14px; border-bottom: 1px solid var(--border); margin-bottom: 14px; }
-    .cart-item { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border); }
-    .qty-ctrl { display: flex; align-items: center; gap: 8px; }
-    .qty-btn { width: 26px; height: 26px; border-radius: 4px; border: 1px solid var(--border); font-weight: 700; }
     .toast { position: fixed; bottom: 24px; right: 24px; background: var(--navy); color: #fff; padding: 11px 18px; border-radius: 6px; font-size: 13.5px; z-index: 120; display: none; }
     .toast.is-show { display: block; }
 
@@ -147,8 +141,7 @@
         <a href="#penawaran">Suplai Horeca</a>
       </nav>
       <div class="nav__actions">
-        <a href="admin.html" class="btn btn--outline">Panel Admin (CMS)</a>
-        <button class="btn btn--primary" id="openCartBtn">Keranjang <span class="cart-badge" id="cartCount">0</span></button>
+        <a href="admin.html" class="btn btn--primary">Panel Admin (CMS)</a>
       </div>
     </div>
   </header>
@@ -245,25 +238,10 @@
         <div><h4>NAVIGASI</h4><ul><li><a href="#beranda">Beranda</a></li><li><a href="#alur">Rantai Dingin</a></li><li><a href="#katalog">Katalog Seafood</a></li><li><a href="admin.html">Panel Admin (CMS)</a></li></ul></div>
         <div><h4>COLD STORAGE & KONTAK</h4><p id="footAddr">Jl. Muara Baru Ujung No. 18, Jakarta Utara</p><p id="footWa">WhatsApp: +62 813-9000-7788</p><p>Pengiriman Harian: 06.00 – 18.00 WIB</p></div>
       </div>
-      <div class="footer__bot"><span>© 2026 Segar Laut.</span><span>Paket Premium • Storefront + Panel Admin CMS</span></div>
+      <div class="footer__bot"><span>© 2026 Segar Laut.</span><span>Paket Medium • Storefront + Panel Admin CMS</span></div>
     </div>
   </footer>
 
-  <div class="drawer-backdrop" id="cartBackdrop">
-    <div class="drawer">
-      <div class="drawer__head"><h3 style="font-size:20px;">Keranjang Belanja</h3><button id="closeCartBtn" style="font-size:20px;">✕</button></div>
-      <div id="cartItems" style="flex:1;"></div>
-      <div style="padding-top:14px;border-top:1px solid var(--border);margin-top:14px;">
-        <div style="display:flex;justify-content:space-between;font-weight:700;font-size:16px;margin-bottom:12px;"><span>Total</span><span id="cartTotal">Rp 0</span></div>
-        <form id="checkoutForm">
-          <div class="field"><label>Nama Penerima</label><input type="text" id="ordName" required placeholder="Nama Anda"></div>
-          <div class="field"><label>No. WhatsApp</label><input type="tel" id="ordWa" required placeholder="0812-xxxx-xxxx"></div>
-          <div class="field"><label>Alamat Pengiriman</label><input type="text" id="ordAddr" required placeholder="Alamat lengkap"></div>
-          <button type="submit" class="btn btn--primary" style="width:100%;">Konfirmasi Pesanan</button>
-        </form>
-      </div>
-    </div>
-  </div>
   <div class="toast" id="toast"></div>
 
   <script>
@@ -278,7 +256,7 @@
     ];
     const loadJSON=(k,fb)=>{try{const r=localStorage.getItem(k);return r?JSON.parse(r):fb;}catch{return fb;}};
     const saveJSON=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
-    let content=loadJSON('sl_content',DEFAULT_CONTENT),products=loadJSON('sl_products',DEFAULT_PRODUCTS),orders=loadJSON('sl_orders',[]),leads=loadJSON('sl_leads',[]),cart=[],activeCat='all';
+    let content=loadJSON('sl_content',DEFAULT_CONTENT),products=loadJSON('sl_products',DEFAULT_PRODUCTS),leads=loadJSON('sl_leads',[]),activeCat='all';
     const rp=n=>'Rp '+Number(n||0).toLocaleString('id-ID');
     const toast=m=>{const el=document.getElementById('toast');el.textContent=m;el.classList.add('is-show');setTimeout(()=>el.classList.remove('is-show'),2800);};
     if(sessionStorage.getItem('sl_promo_closed')==='1')promoNotif.classList.add('is-hidden');
@@ -287,18 +265,13 @@
     function renderProducts(){
       const q=searchProd.value.toLowerCase();
       const f=products.filter(p=>(activeCat==='all'||p.cat===activeCat)&&(p.name.toLowerCase().includes(q)||p.desc.toLowerCase().includes(q)));
-      prodGrid.innerHTML=f.map(p=>`<article class="prod-card"><div class="prod-card__img"><span class="prod-card__cat">${p.cat}</span><img src="${p.img}" alt="${p.name}"></div><div class="prod-card__body"><h3 class="prod-card__title">${p.name}</h3><p class="prod-card__desc">${p.desc}</p><select class="prod-card__var" id="var-${p.id}">${(p.variants||['Reguler']).map(v=>`<option value="${v}">${v}</option>`).join('')}</select><div class="prod-card__foot"><span class="prod-card__price">${rp(p.price)}</span><button class="btn btn--cyan" style="padding:6px 12px;font-size:12px;" onclick="addToCart(${p.id})">+ Keranjang</button></div></div></article>`).join('')||'<p>Produk tidak ditemukan.</p>';
+      prodGrid.innerHTML=f.map(p=>`<article class="prod-card"><div class="prod-card__img"><span class="prod-card__cat">${p.cat}</span><img src="${p.img}" alt="${p.name}"></div><div class="prod-card__body"><h3 class="prod-card__title">${p.name}</h3><p class="prod-card__desc">${p.desc}</p><select class="prod-card__var" id="var-${p.id}">${(p.variants||['Reguler']).map(v=>`<option value="${v}">${v}</option>`).join('')}</select><div class="prod-card__foot"><span class="prod-card__price">${rp(p.price)}</span><button class="btn btn--cyan" style="padding:6px 12px;font-size:12px;" onclick="orderViaWa(${p.id})">Pesan via WA</button></div></div></article>`).join('')||'<p>Produk tidak ditemukan.</p>';
     }
-    window.addToCart=id=>{const p=products.find(x=>x.id===id);if(!p)return;const v=(document.getElementById('var-'+id)||{}).value||'Reguler';const ex=cart.find(c=>c.id===id&&c.variant===v);if(ex)ex.qty++;else cart.push({id:p.id,name:p.name,price:p.price,variant:v,qty:1});renderCart();toast(p.name+' masuk keranjang');};
-    function renderCart(){cartCount.textContent=cart.reduce((s,c)=>s+c.qty,0);cartTotal.textContent=rp(cart.reduce((s,c)=>s+c.price*c.qty,0));if(!cart.length){cartItems.innerHTML='<p style="color:var(--muted);padding:20px 0;">Keranjang masih kosong.</p>';return;}cartItems.innerHTML=cart.map((c,i)=>`<div class="cart-item"><div><strong style="font-size:13.5px;display:block;">${c.name}</strong><span style="font-size:12px;color:var(--muted);">${c.variant} • ${rp(c.price)}</span></div><div class="qty-ctrl"><button class="qty-btn" onclick="chgQty(${i},-1)">-</button><span>${c.qty}</span><button class="qty-btn" onclick="chgQty(${i},1)">+</button></div></div>`).join('');}
-    window.chgQty=(i,d)=>{cart[i].qty+=d;if(cart[i].qty<=0)cart.splice(i,1);renderCart();};
-    openCartBtn.onclick=()=>cartBackdrop.classList.add('is-open');
-    closeCartBtn.onclick=()=>cartBackdrop.classList.remove('is-open');
-    checkoutForm.onsubmit=e=>{e.preventDefault();if(!cart.length)return toast('Keranjang kosong.');orders.unshift({id:'SL-'+String(Date.now()).slice(-5),customer:ordName.value,wa:ordWa.value,address:ordAddr.value,items:cart.map(c=>`${c.name} (${c.variant}) x${c.qty}`).join(', '),total:cart.reduce((s,c)=>s+c.price*c.qty,0),status:'Baru',date:new Date().toLocaleDateString('id-ID')});saveJSON('sl_orders',orders);cart=[];renderCart();e.target.reset();cartBackdrop.classList.remove('is-open');toast('Pesanan seafood berhasil dibuat!');};
+    window.orderViaWa=id=>{const p=products.find(x=>x.id===id);if(!p)return;const v=(document.getElementById('var-'+id)||{}).value||'Reguler';const d=(content.footWa||'6281390007788').replace(/\D/g,'').replace(/^0/,'62');window.open(`https://wa.me/${d}?text=${encodeURIComponent(`Halo ${content.brandName}, saya ingin memesan *${p.name}* (${v}) - ${rp(p.price)}. Mohon info total & rekening pembayaran.`)}`,'_blank','noopener');};
     leadForm.onsubmit=e=>{e.preventDefault();leads.unshift({id:'LD-'+String(Date.now()).slice(-4),name:leadName.value,wa:leadWa.value,type:leadType.value,budget:leadBudget.value||'-',note:leadNote.value||'-',date:new Date().toLocaleDateString('id-ID')});saveJSON('sl_leads',leads);e.target.reset();toast('Permintaan suplai Horeca terkirim!');};
     catTabs.onclick=e=>{const b=e.target.closest('.tab');if(!b)return;document.querySelectorAll('#catTabs .tab').forEach(t=>t.classList.remove('is-active'));b.classList.add('is-active');activeCat=b.dataset.cat;renderProducts();};
     searchProd.oninput=renderProducts;
-    applyContent();renderProducts();renderCart();
+    applyContent();renderProducts();
   </script>
 </body>
 </html>
